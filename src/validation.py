@@ -398,7 +398,7 @@ def run_data_integrity_suite(train_ds: Dataset, output_path: Path) -> Suite:
     suite.add(TemporalInvalidValuesCheck())
     result = suite.run(train_ds)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    result.save_as_html(str(output_path))
+    result.save_as_html(str(output_path), as_widget=False)
     return result
 
 
@@ -408,7 +408,7 @@ def run_train_val_suite(train_ds: Dataset, val_ds: Dataset, output_path: Path) -
     suite.add(EngineLeakageCheck())
     result = suite.run(train_dataset=train_ds, test_dataset=val_ds)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    result.save_as_html(str(output_path))
+    result.save_as_html(str(output_path), as_widget=False)
     return result
 
 
@@ -421,7 +421,7 @@ def run_model_evaluation_suite(
     suite = model_evaluation()
     result = suite.run(train_dataset=train_ds, test_dataset=val_ds, model=model_wrapper)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    result.save_as_html(str(output_path))
+    result.save_as_html(str(output_path), as_widget=False)
     return result
 
 

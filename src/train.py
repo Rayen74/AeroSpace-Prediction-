@@ -1,13 +1,15 @@
 import json
+import mlflow
 import numpy as np
 import torch
 import torch.nn as nn
 
 from src.config import (
     MODELS_DIR, INPUT_DIM, D_MODEL, N_HEADS, D_FF, NUM_LAYERS,
-    DROPOUT, WINDOW_SIZE, LEARNING_RATE, EPOCHS, RANDOM_SEED
+    DROPOUT, WINDOW_SIZE, BATCH_SIZE, LEARNING_RATE, EPOCHS, RANDOM_SEED
 )
 from src.dataset import prepare_dataloaders
+from src.mlflow_utils import configure_mlflow, get_reproducibility_tags
 from src.transformer import TimeSeriesTransformer
 from src.metrics import compute_rmse, compute_nasa_score, evaluate_predictions
 
@@ -69,48 +71,78 @@ def train_single_config(
     epochs_no_improve = 0
     history = {"train_rmse": [], "val_rmse": []}
 
-    for epoch in range(1, epochs + 1):
-        model.train()
-        for X_batch, y_batch in train_loader:
-            X_batch, y_batch = X_batch.to(device), y_batch.to(device)
-            optimizer.zero_grad()
-            preds = model(X_batch)
-            loss = criterion(preds, y_batch)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimizer.step()
+    configure_mlflow()
+    run_name = f"Transformer_L{window_size}_d{d_model}_N{num_layers}"
+    model_config = {
+        "window_size": window_size,
+        "input_dim": INPUT_DIM,
+        "d_model": d_model,
+        "n_heads": n_heads,
+        "d_ff": d_model * 4,
+        "num_layers": num_layers,
+        "dropout": dropout,
+        "pooling": "mean",
+        "learning_rate": lr,
+        "batch_size": BATCH_SIZE,
+        "max_epochs": epochs,
+        "patience": patience,
+        "random_seed": RANDOM_SEED,
+    }
 
-        _, y_tr, p_tr = evaluate_loader(model, train_loader, criterion, device)
-        _, y_va, p_va = evaluate_loader(model, val_loader, criterion, device)
+    with mlflow.start_run(run_name=run_name) as run:
+        mlflow.set_tags(get_reproducibility_tags("transformer"))
+        mlflow.log_params(model_config)
 
-        train_rmse = compute_rmse(y_tr, p_tr)
-        val_rmse = compute_rmse(y_va, p_va)
-        history["train_rmse"].append(train_rmse)
-        history["val_rmse"].append(val_rmse)
+        for epoch in range(1, epochs + 1):
+            model.train()
+            for X_batch, y_batch in train_loader:
+                X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+                optimizer.zero_grad()
+                preds = model(X_batch)
+                loss = criterion(preds, y_batch)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                optimizer.step()
 
-        scheduler.step(val_rmse)
+            _, y_tr, p_tr = evaluate_loader(model, train_loader, criterion, device)
+            _, y_va, p_va = evaluate_loader(model, val_loader, criterion, device)
 
-        if val_rmse < best_val_rmse:
-            best_val_rmse = val_rmse
-            epochs_no_improve = 0
-            if save_path is not None:
-                torch.save(model.state_dict(), save_path)
-        else:
-            epochs_no_improve += 1
+            train_rmse = compute_rmse(y_tr, p_tr)
+            val_rmse = compute_rmse(y_va, p_va)
+            history["train_rmse"].append(train_rmse)
+            history["val_rmse"].append(val_rmse)
 
-        if epoch % 10 == 0 or epoch == 1:
-            print(f"  Epoch {epoch:02d}/{epochs} | Train RMSE: {train_rmse:.3f} | Val RMSE: {val_rmse:.3f}")
+            mlflow.log_metrics({"train_rmse": train_rmse, "val_rmse": val_rmse}, step=epoch)
+            scheduler.step(val_rmse)
 
-        if epochs_no_improve >= patience:
-            print(f"  -> Early stopping déclenché à l'époque {epoch} (Meilleur Val RMSE: {best_val_rmse:.3f})")
-            break
+            if val_rmse < best_val_rmse:
+                best_val_rmse = val_rmse
+                epochs_no_improve = 0
+                if save_path is not None:
+                    torch.save(model.state_dict(), save_path)
+            else:
+                epochs_no_improve += 1
+
+            if epoch % 10 == 0 or epoch == 1:
+                print(f"  Epoch {epoch:02d}/{epochs} | Train RMSE: {train_rmse:.3f} | Val RMSE: {val_rmse:.3f}")
+
+            if epochs_no_improve >= patience:
+                print(f"  -> Early stopping déclenché à l'époque {epoch} (Meilleur Val RMSE: {best_val_rmse:.3f})")
+                break
+
+        mlflow.log_metric("best_val_rmse", best_val_rmse)
+        mlflow.log_dict(model_config, "model_config.json")
+        mlflow.log_dict(history, "training_history.json")
+        if save_path is not None and save_path.exists():
+            mlflow.log_artifact(str(save_path), artifact_path="weights")
 
     return {
         "window_size": window_size,
         "d_model": d_model,
         "num_layers": num_layers,
         "val_rmse": best_val_rmse,
-        "history": history
+        "history": history,
+        "run_id": run.info.run_id,
     }
 
 
@@ -119,6 +151,7 @@ def run_hyperparameter_tuning():
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     best_overall_val = float("inf")
     best_cfg = None
+    best_run_id = None
     results = []
 
     configs = [
@@ -148,6 +181,7 @@ def run_hyperparameter_tuning():
         if res["val_rmse"] < best_overall_val:
             best_overall_val = res["val_rmse"]
             best_cfg = cfg
+            best_run_id = res["run_id"]
             torch.save(torch.load(temp_weights), best_weights)
 
     if temp_weights.exists():
@@ -180,6 +214,18 @@ def run_hyperparameter_tuning():
     criterion = nn.HuberLoss(delta=10.0)
     _, y_test, y_pred = evaluate_loader(best_model, test_loader, criterion, device)
     final_metrics = evaluate_predictions(y_test, y_pred, model_name="Custom Transformer (Best Val)")
+
+    if best_run_id is not None:
+        with mlflow.start_run(run_id=best_run_id):
+            mlflow.set_tag("selected_best_val", "true")
+            mlflow.log_metrics({
+                "test_rmse": final_metrics["rmse"],
+                "nasa_s_score": final_metrics["nasa_score"],
+            })
+            mlflow.log_dict(final_metrics, "final_test_metrics.json")
+            mlflow.log_artifact(str(best_weights), artifact_path="best_model")
+            mlflow.log_artifact(str(MODELS_DIR / "best_transformer_config.json"), artifact_path="best_model")
+
     return final_metrics
 
 

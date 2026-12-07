@@ -14,3 +14,4 @@ ipykernel
 deepchecks>=0.19.1
 anywidget
 pytest
+mlflow

@@ -1,5 +1,5 @@
 {
-    "window_size": 30,
-    "d_model": 128,
+    "window_size": 50,
+    "d_model": 64,
     "num_layers": 2
 }
