@@ -1,0 +1,50 @@
+# ==========================================
+# 1. ENVIRONNEMENTS VIRTUELS (TRÈS IMPORTANT)
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+.conda/
+.venv_mpl/
+
+# ==========================================
+# 2. IDE & SYSTÈME (PyCharm / VS Code / Windows)
+# ==========================================
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ==========================================
+# 3. PYTHON & CACHES
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# ==========================================
+# 4. JUPYTER NOTEBOOKS
+# ==========================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# ==========================================
+# 5. DONNÉES & ARTEFACTS LOURDS (Optionnel)
+# ==========================================
+# Décommentez les lignes ci-dessous si vous ne voulez pas pousser les données brutes/traitées :
+# data/raw/*.txt
+# data/processed/*.pkl
+# data/processed/*.npy
+# data/processed/*.pt
+
+# Fichiers temporaires d'entraînement
+models/temp_*.pth
