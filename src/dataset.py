@@ -98,9 +98,9 @@ def prepare_dataloaders(batch_size: int = BATCH_SIZE, window_size: int = WINDOW_
         pickle.dump(scaler, f)
 
     # 5. Création des séquences (Sliding Window)
-    X_train, y_train = create_sliding_windows(df_train, USEFUL_SENSORS, WINDOW_SIZE)
-    X_val, y_val = create_sliding_windows(df_val, USEFUL_SENSORS, WINDOW_SIZE)
-    X_test, y_test = create_test_windows(df_test_raw, df_rul, USEFUL_SENSORS, WINDOW_SIZE, RUL_CAP)
+    X_train, y_train = create_sliding_windows(df_train, USEFUL_SENSORS, window_size)
+    X_val, y_val = create_sliding_windows(df_val, USEFUL_SENSORS, window_size)
+    X_test, y_test = create_test_windows(df_test_raw, df_rul, USEFUL_SENSORS, window_size, RUL_CAP)
 
     print(f"X_train : {X_train.shape} | y_train : {y_train.shape}")
     print(f"X_val   : {X_val.shape} | y_val   : {y_val.shape}")

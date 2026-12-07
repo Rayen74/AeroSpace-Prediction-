@@ -286,7 +286,7 @@ Reports are saved to `reports/deepchecks/`:
 ### Run Validation Tests
 
 ```bash
-python -m pytest tests/test_validation.py -v
+python -m pytest tests/test_dataset_and_train.py tests/test_validation.py -v
 ```
 
 ---

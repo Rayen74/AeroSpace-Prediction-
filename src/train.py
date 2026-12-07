@@ -46,7 +46,7 @@ def train_single_config(
     torch.manual_seed(RANDOM_SEED)
     np.random.seed(RANDOM_SEED)
 
-    train_loader, val_loader, test_loader = prepare_dataloaders(window_size=window_size)
+    train_loader, val_loader, _ = prepare_dataloaders(window_size=window_size)
 
     model = TimeSeriesTransformer(
         input_dim=INPUT_DIM,
@@ -105,21 +105,11 @@ def train_single_config(
             print(f"  -> Early stopping déclenché à l'époque {epoch} (Meilleur Val RMSE: {best_val_rmse:.3f})")
             break
 
-    # Chargement des meilleurs poids pour évaluation sur test_FD001
-    if save_path is not None:
-        model.load_state_dict(torch.load(save_path, map_location=device))
-
-    _, y_test, y_pred = evaluate_loader(model, test_loader, criterion, device)
-    test_rmse = compute_rmse(y_test, y_pred)
-    test_score = compute_nasa_score(y_test, y_pred)
-
     return {
         "window_size": window_size,
         "d_model": d_model,
         "num_layers": num_layers,
         "val_rmse": best_val_rmse,
-        "test_rmse": test_rmse,
-        "nasa_score": test_score,
         "history": history
     }
 
@@ -151,7 +141,7 @@ def run_hyperparameter_tuning():
             num_layers=cfg["num_layers"],
             save_path=temp_weights
         )
-        print(f"  => Test RMSE: {res['test_rmse']:.4f} | NASA S-Score: {res['nasa_score']:.2f}")
+        print(f"  => Best Val RMSE: {res['val_rmse']:.4f}")
         results.append({k: v for k, v in res.items() if k != "history"})
 
         # Sélection basée STRICTEMENT sur la validation (jamais sur le test !)
@@ -167,12 +157,30 @@ def run_hyperparameter_tuning():
         json.dump(best_cfg, f, indent=4)
 
     print("\n" + "=" * 65)
-    print("RÉCAPITULATIF DU TUNING (CUSTOM TRANSFORMER)")
+    print("RÉCAPITULATIF DU TUNING (VALIDATION UNIQUEMENT)")
     print("=" * 65)
     for r in results:
         print(f"L={r['window_size']} | d_model={r['d_model']:3d} | N={r['num_layers']} "
-              f"-> Val RMSE: {r['val_rmse']:.3f} | Test RMSE: {r['test_rmse']:.4f} | S-Score: {r['nasa_score']:.2f}")
-    print(f"\nMeilleure configuration retenue (sur Val) : {best_cfg}")
+              f"-> Val RMSE: {r['val_rmse']:.3f}")
+    print(f"\nMeilleure configuration retenue (sur Val) : {best_cfg} (Val RMSE: {best_overall_val:.3f})")
+
+    # Évaluation finale UNIQUE sur le jeu de test indépendant FD001
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    _, _, test_loader = prepare_dataloaders(window_size=best_cfg["window_size"])
+    best_model = TimeSeriesTransformer(
+        input_dim=INPUT_DIM,
+        d_model=best_cfg["d_model"],
+        n_heads=N_HEADS,
+        d_ff=best_cfg["d_model"] * 4,
+        num_layers=best_cfg["num_layers"],
+        dropout=DROPOUT,
+        pooling="mean"
+    ).to(device)
+    best_model.load_state_dict(torch.load(best_weights, map_location=device))
+    criterion = nn.HuberLoss(delta=10.0)
+    _, y_test, y_pred = evaluate_loader(best_model, test_loader, criterion, device)
+    final_metrics = evaluate_predictions(y_test, y_pred, model_name="Custom Transformer (Best Val)")
+    return final_metrics
 
 
 if __name__ == "__main__":
