@@ -1,0 +1,45 @@
+name: CI - Aerospace RUL Prediction
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Quality, Tests & MLflow Compatibility
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Check Python syntax and compilation
+        run: python -m compileall -q src tests
+
+      - name: Run lightweight Ruff code quality check
+        run: ruff check --select E9,F63,F7,F82 src tests
+
+      - name: Run pytest suite
+        run: python -m pytest -v --tb=short
+
+      - name: Verify MLflow tracking compatibility
+        run: python -m pytest tests/test_mlflow_tracking.py -v --tb=short

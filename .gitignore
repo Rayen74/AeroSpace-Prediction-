@@ -48,3 +48,8 @@ dist/
 
 # Fichiers temporaires d'entraînement
 models/temp_*.pth
+
+# MLflow & Deepchecks generated outputs
+mlruns/
+mlflow.db
+reports/
