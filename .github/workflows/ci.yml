@@ -43,7 +43,7 @@ jobs:
         run: ruff check --select E9,F63,F7,F82,F401 src tests
 
       - name: Validate GitHub Actions workflow with actionlint
-        uses: rhysd/actionlint@v1.7.7
+        uses: rhysd/actionlint@v1.7.12
 
       - name: Audit Python dependencies (advisory)
         continue-on-error: true
