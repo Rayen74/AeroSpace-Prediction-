@@ -1,8 +1,11 @@
+import pytest
 import mlflow
 from mlflow.tracking import MlflowClient
 
 from src.mlflow_utils import MLFLOW_EXPERIMENT_NAME, configure_mlflow, get_reproducibility_tags
 from src.train import train_single_config
+
+pytestmark = pytest.mark.mlops
 
 
 def test_configure_mlflow_and_tags(tmp_path):

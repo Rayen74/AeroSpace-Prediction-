@@ -202,10 +202,21 @@ aerospace-rul-transformer/
 │   ├── __init__.py
 │   ├── config.py                       # Centralized paths, sensor lists, and hyperparameters
 │   ├── dataset.py                      # RUL clipping, leak-free split, scaling & sliding windows
-│   ├── baselines.py                    # XGBoost & LSTM baseline training and evaluation
+│   ├── baselines.py                    # XGBoost & LSTM baseline training and evaluation (MLflow-tracked)
+│   ├── mlflow_utils.py                 # Local SQLite MLflow configuration & reproducibility tags
 │   ├── transformer.py                  # From-scratch PyTorch Transformer implementation
 │   ├── metrics.py                      # RMSE & NASA Asymmetric S-Score functions
-│   └── train.py                        # Training loop, LR scheduler, Early Stopping & tuning
+│   ├── train.py                        # Training loop, LR scheduler, Early Stopping & MLflow tuning
+│   └── validation.py                   # Deepchecks data & model validation suites
+│
+├── tests/
+│   ├── test_dataset_and_train.py       # Windowing & no-test-leakage tests
+│   ├── test_mlflow_tracking.py         # MLflow local tracking & artifact logging tests
+│   ├── test_unit_ci.py                 # Lightweight synthetic unit tests for CI
+│   └── test_validation.py              # Deepchecks validation suite tests
+│
+├── .github/workflows/
+│   └── ci.yml                          # GitHub Actions CI (syntax, Ruff, pytest, MLflow)
 │
 ├── .gitignore
 ├── requirements.txt
@@ -288,6 +299,33 @@ Reports are saved to `reports/deepchecks/`:
 ```bash
 python -m pytest tests/test_dataset_and_train.py tests/test_validation.py -v
 ```
+
+---
+
+## 📈 MLflow Experiment Tracking
+
+All Transformer tuning runs and baseline experiments (`XGBoost_Baseline`, `LSTM_Baseline`) are tracked locally in `mlflow.db` under the **`Aerospace-RUL-FD001`** experiment (`src/mlflow_utils.py`).
+
+### Launch the Local MLflow Dashboard
+
+```powershell
+.venv\Scripts\mlflow.exe ui --backend-store-uri sqlite:///mlflow.db --port 5000 --workers 1
+```
+
+Open **http://127.0.0.1:5000** in your browser and select **`Aerospace-RUL-FD001`** to compare:
+* All 6 Transformer hyperparameter configurations (`train_rmse`, `val_rmse`, `best_val_rmse`)
+* Final independent test evaluation (`test_rmse`, `nasa_s_score`) on the best validation-selected Transformer
+* `XGBoost_Baseline` and `LSTM_Baseline` runs, parameters, and saved model artifacts
+
+---
+
+## 🔄 Continuous Integration (GitHub Actions)
+
+The workflow at `.github/workflows/ci.yml` runs automatically on `push` to `main`, `pull_request` to `main`, and `workflow_dispatch`:
+1. **Environment Setup:** Python `3.12` with `pip` caching and `requirements.txt` + `ruff`.
+2. **Code Quality:** `python -m compileall -q src tests` and lightweight `ruff check --select E9,F63,F7,F82 src tests`.
+3. **Automated Testing:** Full `pytest` suite (including synthetic unit tests in `tests/test_unit_ci.py` and Deepchecks compatibility).
+4. **MLflow Compatibility:** Isolated local SQLite tracking verification (`tests/test_mlflow_tracking.py`).
 
 ---
 
