@@ -22,7 +22,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 import torch
-from deepchecks.core import CheckResult, ConditionCategory, ConditionResult
+from deepchecks.core import CheckResult
 from deepchecks.tabular import Dataset, SingleDatasetCheck, Suite, TrainTestCheck
 from deepchecks.tabular.suites import (
     data_integrity,

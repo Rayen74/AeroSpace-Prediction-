@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pytest
 import torch
 
 from src.config import RUL_CAP, USEFUL_SENSORS, WINDOW_SIZE

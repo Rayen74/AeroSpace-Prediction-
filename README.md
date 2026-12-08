@@ -177,8 +177,17 @@ In `notebooks/02_attention_viz.ipynb`, attention matrices $A \in \mathbb{R}^{30 
 ```text
 aerospace-rul-transformer/
 │
+├── api/
+│   └── main.py                         # Lightweight FastAPI inference server for Next.js
+│
+├── frontend/                           # Next.js (App Router) + TypeScript + Tailwind dashboard
+│   └── src/
+│       ├── app/                        # Root layout & main dashboard page
+│       ├── components/                 # Sidebar, TurbofanVisual, FleetOverview, TelemetryChart, AttentionHeatmap
+│       └── lib/                        # TypeScript types & FastAPI client
+│
 ├── app/
-│   └── streamlit_app.py                # Real-time interactive RUL & Attention monitoring app
+│   └── streamlit_app.py                # Legacy Streamlit monitoring app
 │
 ├── data/
 │   ├── raw/                            # Original NASA CMAPSS FD001 files
@@ -329,19 +338,30 @@ The workflow at `.github/workflows/ci.yml` runs automatically on `push` to `main
 
 ---
 
-## 🖥️ Interactive Streamlit Dashboard
+## 🖥️ Interactive Aerospace Dashboard (Next.js + FastAPI)
 
-Launch the real-time diagnostic interface locally:
+The project includes a modern **Next.js (App Router) + TypeScript** dashboard (`frontend/`) connected to the trained Custom Transformer via a lightweight **FastAPI** inference server (`api/main.py`).
 
-```bash
-streamlit run app/streamlit_app.py
+### 1. Start the FastAPI ML Backend
+```powershell
+.venv\Scripts\uvicorn.exe api.main:app --host 127.0.0.1 --port 8000
 ```
 
+### 2. Start the Next.js Frontend
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:3000** in your browser.
+
 ### Dashboard Features
-* **Engine Selector (`Test ID 1 → 100`):** Inspect any turbofan engine from the NASA `test_FD001` fleet.
-* **Dynamic Safety Threshold Slider:** Configure the critical maintenance alert threshold (default: `30` cycles) to trigger **Nominal (Green)**, **Preventive Warning (Orange)**, or **Critical Maintenance Alert (Red)** banners.
-* **Live Telemetry Visualization:** Plots raw physical sensor trajectories with the active `30`-cycle Transformer analysis window highlighted.
-* **Live Self-Attention Heatmap:** Computes and renders the engine's real-time attention matrix alongside the predicted vs. ground-truth RUL and residual health progress bar.
+* **Fleet Overview:** Live KPIs (Nominal / Warning / Critical counts, Fleet Test RMSE, NASA S-Score), Predicted vs. Actual RUL chart, and a clickable 100-engine health roster.
+* **Engine Diagnostics (`Test ID 1 → 100`):** Animated turbofan health indicator, Predicted vs. Actual RUL error, configurable critical alert threshold (`10–60` cycles), and interactive sensor telemetry with the active Transformer window highlighted.
+* **Attention & Explainability:** Interactive `L × L` self-attention heatmap from the final encoder layer (averaged across 4 heads) with cell-level hover inspection.
+
+*(Legacy Streamlit interface remains available at `app/streamlit_app.py`.)*
 
 ---
 

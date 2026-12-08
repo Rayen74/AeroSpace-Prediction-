@@ -5,13 +5,13 @@ import torch
 import torch.nn as nn
 
 from src.config import (
-    MODELS_DIR, INPUT_DIM, D_MODEL, N_HEADS, D_FF, NUM_LAYERS,
+    MODELS_DIR, INPUT_DIM, D_MODEL, N_HEADS, NUM_LAYERS,
     DROPOUT, WINDOW_SIZE, BATCH_SIZE, LEARNING_RATE, EPOCHS, RANDOM_SEED
 )
 from src.dataset import prepare_dataloaders
 from src.mlflow_utils import configure_mlflow, get_reproducibility_tags
 from src.transformer import TimeSeriesTransformer
-from src.metrics import compute_rmse, compute_nasa_score, evaluate_predictions
+from src.metrics import compute_rmse, evaluate_predictions
 
 
 def evaluate_loader(model, loader, criterion, device):
