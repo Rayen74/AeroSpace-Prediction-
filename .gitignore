@@ -53,3 +53,14 @@ models/temp_*.pth
 mlruns/
 mlflow.db
 reports/
+reports/deepchecks/
+
+# Next.js frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# CI & test coverage artifacts
+.coverage
+coverage.xml
+junit-*.xml
