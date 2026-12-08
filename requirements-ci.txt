@@ -1,6 +1,6 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch
-numpy<2
+numpy<3
 pandas<3
 scikit-learn<1.7
 scipy<1.16
