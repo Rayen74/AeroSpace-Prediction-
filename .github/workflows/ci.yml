@@ -90,7 +90,7 @@ jobs:
 
       - name: Upload test and coverage reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-${{ matrix.os }}
           path: |
@@ -128,7 +128,7 @@ jobs:
 
       - name: Upload MLOps test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mlops-reports-${{ matrix.os }}
           path: junit-mlops.xml
